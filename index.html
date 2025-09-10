@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pencatatan Keuangan Sederhana</title>
+
+    <!-- Bootstrap CSS untuk styling -->
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome untuk ikon -->
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Chart.js untuk grafik -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <!-- SheetJS untuk export Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- Pizzip dan Docxtemplater untuk export Word -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.1.4/pizzip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.11/docxtemplater.js"></script>
+
+    <style>
+      /* CSS untuk tampilan ramah orang tua */
+      body {
+        font-family: "Arial", sans-serif;
+        font-size: 18px;
+        line-height: 1.6;
+        background-color: #f8f9fa;
+      }
+
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      /* Styling untuk form login */
+      .login-container {
+        max-width: 400px;
+        margin: 100px auto;
+        background: white;
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Tombol besar dan jelas */
+      .btn-large {
+        font-size: 20px;
+        padding: 15px 30px;
+        margin: 10px 5px;
+        border-radius: 10px;
+        font-weight: bold;
+      }
+
+      /* Warna tombol yang mencolok */
+      .btn-income {
+        background-color: #28a745;
+        color: white;
+        border: none;
+      }
+
+      .btn-expense {
+        background-color: #dc3545;
+        color: white;
+        border: none;
+      }
+
+      .btn-export {
+        background-color: #007bff;
+        color: white;
+        border: none;
+      }
+
+      .btn-share {
+        background-color: #25d366;
+        color: white;
+        border: none;
+      }
+
+      /* Input field besar */
+      .form-control-large {
+        font-size: 18px;
+        padding: 15px;
+        border-radius: 8px;
+      }
+
+      /* Header aplikasi */
+      .app-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+      }
+
+      /* Card styling */
+      .card {
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      /* Tabel responsif */
+      .table-responsive {
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .table th {
+        background-color: #343a40;
+        color: white;
+        font-size: 16px;
+        text-align: center;
+      }
+
+      .table td {
+        font-size: 16px;
+        text-align: center;
+        vertical-align: middle;
+      }
+
+      /* Summary cards */
+      .summary-card {
+        text-align: center;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+      }
+
+      .income-card {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+      }
+
+      .expense-card {
+        background: linear-gradient(135deg, #dc3545, #fd7e14);
+        color: white;
+      }
+
+      .balance-card {
+        background: linear-gradient(135deg, #007bff, #6610f2);
+        color: white;
+      }
+
+      /* Chart container */
+      .chart-container {
+        position: relative;
+        height: 400px;
+        margin: 20px 0;
+      }
+
+      /* Hide/show sections */
+      .hidden {
+        display: none !important;
+      }
+
+      /* Alert styling */
+      .alert {
+        font-size: 16px;
+        border-radius: 10px;
+      }
+
+      /* Responsive adjustments */
+      @media (max-width: 768px) {
+        .btn-large {
+          font-size: 16px;
+          padding: 12px 20px;
+          display: block;
+          width: 100%;
+          margin: 5px 0;
+        }
+
+        .container {
+          padding: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Halaman Login -->
+    <div id="loginPage">
+      <div class="login-container">
+        <div class="text-center mb-4">
+          <i class="fas fa-wallet fa-4x text-primary mb-3"></i>
+          <h2>Pencatatan Keuangan Sampah Desa Bandung</h2>
+          <p class="text-muted">
+            MONGGOH PAK ADHA UNTUK LOGIN MENGGUNAKAN AKUN ADMIN
+          </p>
+        </div>
+
+        <!-- Alert untuk error login -->
+        <div id="loginAlert" class="alert alert-danger hidden" role="alert">
+          <i class="fas fa-exclamation-triangle"></i> Username atau password
+          salah!
+        </div>
+
+        <!-- Form Login -->
+        <form id="loginForm">
+          <div class="mb-3">
+            <label for="username" class="form-label">Username:</label>
+            <input
+              type="text"
+              class="form-control form-control-large"
+              id="username"
+              required
+            />
+          </div>
+          <div class="mb-3">
+            <label for="password" class="form-label">Password:</label>
+            <input
+              type="password"
+              class="form-control form-control-large"
+              id="password"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-primary btn-large w-100">
+            <i class="fas fa-sign-in-alt"></i> Masuk
+          </button>
+        </form>
+
+        <div class="mt-4 text-center text-muted">
+          <small>
+            <strong>Akun Admin(Pak Adha):</strong> admin / 1234<br />
+            <strong>Akun Pemantau(Anggota):</strong> viewer / 1234
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Halaman Utama (setelah login) -->
+    <div id="mainPage" class="hidden">
+      <div class="container">
+        <!-- Header -->
+        <div class="app-header">
+          <div class="row align-items-center">
+            <div class="col">
+              <h1>
+                <i class="fas fa-chart-line"></i> Pencatatan Keuangan Sampah
+                Desa Bandung
+              </h1>
+              <p class="mb-0">Selamat datang, <span id="welcomeUser"></span></p>
+            </div>
+            <div class="col-auto">
+              <button id="logoutBtn" class="btn btn-light">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row">
+          <div class="col-md-4">
+            <div class="summary-card income-card">
+              <h4><i class="fas fa-arrow-up"></i> Total Pemasukan</h4>
+              <h2 id="totalIncome">Rp 0</h2>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="summary-card expense-card">
+              <h4><i class="fas fa-arrow-down"></i> Total Pengeluaran</h4>
+              <h2 id="totalExpense">Rp 0</h2>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="summary-card balance-card">
+              <h4><i class="fas fa-balance-scale"></i> Saldo</h4>
+              <h2 id="balance">Rp 0</h2>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Input (hanya untuk admin) -->
+        <div id="adminSection" class="hidden">
+          <div class="card">
+            <div class="card-header bg-primary text-white">
+              <h4><i class="fas fa-plus-circle"></i> Tambah Transaksi</h4>
+            </div>
+            <div class="card-body">
+              <form id="transactionForm">
+                <div class="row">
+                  <div class="col-md-3">
+                    <label for="transactionType" class="form-label"
+                      >Jenis:</label
+                    >
+                    <select
+                      class="form-control form-control-large"
+                      id="transactionType"
+                      required
+                    >
+                      <option value="income">Pemasukan</option>
+                      <option value="expense">Pengeluaran</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label for="amount" class="form-label">Jumlah (Rp):</label>
+                    <input
+                      type="number"
+                      class="form-control form-control-large"
+                      id="amount"
+                      min="1"
+                      required
+                    />
+                  </div>
+                  <div class="col-md-4">
+                    <label for="description" class="form-label"
+                      >Keterangan:</label
+                    >
+                    <input
+                      type="text"
+                      class="form-control form-control-large"
+                      id="description"
+                      required
+                    />
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <button
+                      type="submit"
+                      class="btn btn-success btn-large w-100"
+                    >
+                      <i class="fas fa-plus"></i> Tambah
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Transaksi -->
+        <div class="card">
+          <div
+            class="card-header bg-secondary text-white d-flex justify-content-between align-items-center"
+          >
+            <h4><i class="fas fa-list"></i> Daftar Transaksi</h4>
+            <div>
+              <button id="shareWhatsApp" class="btn btn-share btn-large">
+                <i class="fab fa-whatsapp"></i> Share WhatsApp
+              </button>
+              <button id="exportExcel" class="btn btn-export btn-large">
+                <i class="fas fa-file-excel"></i> Export Excel
+              </button>
+              <button id="exportWord" class="btn btn-export btn-large">
+                <i class="fas fa-file-word"></i> Export Word
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-striped">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Tanggal</th>
+                    <th>Jenis</th>
+                    <th>Jumlah</th>
+                    <th>Keterangan</th>
+                    <th id="actionHeader" class="hidden">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionTable">
+                  <tr>
+                    <td colspan="6" class="text-center text-muted">
+                      Belum ada transaksi
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafik -->
+        <div class="card">
+          <div class="card-header bg-info text-white">
+            <h4><i class="fas fa-chart-bar"></i> Grafik Keuangan</h4>
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="financeChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      // ==========================================
+      // VARIABEL GLOBAL
+      // ==========================================
+
+      // Menyimpan data transaksi (akan hilang jika refresh halaman)
+      let transactions = [];
+
+      // Data akun pengguna
+      const users = {
+        admin: { password: "1234", role: "admin" },
+        viewer: { password: "1234", role: "viewer" },
+      };
+
+      // User yang sedang login
+      let currentUser = null;
+
+      // Chart instance
+      let chart = null;
+
+      // ==========================================
+      // FUNGSI UTILITY
+      // ==========================================
+
+      // Format angka ke format Rupiah
+      function formatRupiah(amount) {
+        return "Rp " + amount.toLocaleString("id-ID");
+      }
+
+      // Format tanggal
+      function formatDate(date) {
+        return date.toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        });
+      }
+
+      // Generate ID unik untuk transaksi
+      function generateId() {
+        return Date.now().toString();
+      }
+
+      // ==========================================
+      // FUNGSI LOGIN
+      // ==========================================
+
+      // Handle form login
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const username = document.getElementById("username").value.trim();
+          const password = document.getElementById("password").value;
+          const loginAlert = document.getElementById("loginAlert");
+
+          // Validasi username dan password
+          if (users[username] && users[username].password === password) {
+            // Login berhasil
+            currentUser = {
+              username: username,
+              role: users[username].role,
+            };
+
+            // Sembunyikan halaman login, tampilkan halaman utama
+            document.getElementById("loginPage").classList.add("hidden");
+            document.getElementById("mainPage").classList.remove("hidden");
+
+            // Update welcome message
+            document.getElementById("welcomeUser").textContent = username;
+
+            // Tampilkan section admin jika user adalah admin
+            if (currentUser.role === "admin") {
+              document
+                .getElementById("adminSection")
+                .classList.remove("hidden");
+              document
+                .getElementById("actionHeader")
+                .classList.remove("hidden");
+            }
+
+            // Reset form dan alert
+            this.reset();
+            loginAlert.classList.add("hidden");
+
+            // Update tampilan
+            updateSummary();
+            updateTable();
+            updateChart();
+          } else {
+            // Login gagal
+            loginAlert.classList.remove("hidden");
+          }
+        });
+
+      // Handle logout
+      document
+        .getElementById("logoutBtn")
+        .addEventListener("click", function () {
+          currentUser = null;
+          document.getElementById("mainPage").classList.add("hidden");
+          document.getElementById("loginPage").classList.remove("hidden");
+          document.getElementById("adminSection").classList.add("hidden");
+          document.getElementById("actionHeader").classList.add("hidden");
+        });
+
+      // ==========================================
+      // FUNGSI TRANSAKSI
+      // ==========================================
+
+      // Handle form tambah transaksi
+      document
+        .getElementById("transactionForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const type = document.getElementById("transactionType").value;
+          const amount = parseFloat(document.getElementById("amount").value);
+          const description = document
+            .getElementById("description")
+            .value.trim();
+
+          // Buat transaksi baru
+          const transaction = {
+            id: generateId(),
+            date: new Date(),
+            type: type,
+            amount: amount,
+            description: description,
+          };
+
+          // Tambahkan ke array
+          transactions.push(transaction);
+
+          // Reset form
+          this.reset();
+
+          // Update tampilan
+          updateSummary();
+          updateTable();
+          updateChart();
+
+          // Tampilkan notifikasi sukses
+          alert("Transaksi berhasil ditambahkan!");
+        });
+
+      // Hapus transaksi (hanya admin)
+      function deleteTransaction(id) {
+        if (confirm("Yakin ingin menghapus transaksi ini?")) {
+          transactions = transactions.filter((t) => t.id !== id);
+          updateSummary();
+          updateTable();
+          updateChart();
+        }
+      }
+
+      // ==========================================
+      // FUNGSI UPDATE TAMPILAN
+      // ==========================================
+
+      // Update ringkasan keuangan
+      function updateSummary() {
+        let totalIncome = 0;
+        let totalExpense = 0;
+
+        transactions.forEach((transaction) => {
+          if (transaction.type === "income") {
+            totalIncome += transaction.amount;
+          } else {
+            totalExpense += transaction.amount;
+          }
+        });
+
+        const balance = totalIncome - totalExpense;
+
+        document.getElementById("totalIncome").textContent =
+          formatRupiah(totalIncome);
+        document.getElementById("totalExpense").textContent =
+          formatRupiah(totalExpense);
+        document.getElementById("balance").textContent = formatRupiah(balance);
+      }
+
+      // Update tabel transaksi
+      function updateTable() {
+        const tbody = document.getElementById("transactionTable");
+
+        if (transactions.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="6" class="text-center text-muted">Belum ada transaksi</td></tr>';
+          return;
+        }
+
+        let html = "";
+        transactions.forEach((transaction, index) => {
+          const typeText =
+            transaction.type === "income" ? "Pemasukan" : "Pengeluaran";
+          const typeClass =
+            transaction.type === "income" ? "text-success" : "text-danger";
+          const typeIcon =
+            transaction.type === "income"
+              ? "fas fa-arrow-up"
+              : "fas fa-arrow-down";
+
+          html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${formatDate(transaction.date)}</td>
+                        <td class="${typeClass}">
+                            <i class="${typeIcon}"></i> ${typeText}
+                        </td>
+                        <td class="${typeClass}">${formatRupiah(
+            transaction.amount
+          )}</td>
+                        <td>${transaction.description}</td>
+                        <td class="${
+                          currentUser && currentUser.role === "admin"
+                            ? ""
+                            : "hidden"
+                        }">
+                            <button class="btn btn-danger btn-sm" onclick="deleteTransaction('${
+                              transaction.id
+                            }')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+        });
+
+        tbody.innerHTML = html;
+      }
+
+      // Update grafik
+      function updateChart() {
+        const ctx = document.getElementById("financeChart").getContext("2d");
+
+        let totalIncome = 0;
+        let totalExpense = 0;
+
+        transactions.forEach((transaction) => {
+          if (transaction.type === "income") {
+            totalIncome += transaction.amount;
+          } else {
+            totalExpense += transaction.amount;
+          }
+        });
+
+        // Hapus chart yang sudah ada
+        if (chart) {
+          chart.destroy();
+        }
+
+        // Buat chart baru
+        chart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["Pemasukan", "Pengeluaran"],
+            datasets: [
+              {
+                label: "Jumlah (Rp)",
+                data: [totalIncome, totalExpense],
+                backgroundColor: [
+                  "rgba(40, 167, 69, 0.8)",
+                  "rgba(220, 53, 69, 0.8)",
+                ],
+                borderColor: ["rgba(40, 167, 69, 1)", "rgba(220, 53, 69, 1)"],
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: {
+                  font: {
+                    size: 16,
+                  },
+                },
+              },
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  font: {
+                    size: 14,
+                  },
+                  callback: function (value) {
+                    return formatRupiah(value);
+                  },
+                },
+              },
+              x: {
+                ticks: {
+                  font: {
+                    size: 16,
+                  },
+                },
+              },
+            },
+          },
+        });
+      }
+
+      // ==========================================
+      // FUNGSI EXPORT & SHARE
+      // ==========================================
+
+      // Share via WhatsApp
+      document
+        .getElementById("shareWhatsApp")
+        .addEventListener("click", function () {
+          let totalIncome = 0;
+          let totalExpense = 0;
+
+          transactions.forEach((transaction) => {
+            if (transaction.type === "income") {
+              totalIncome += transaction.amount;
+            } else {
+              totalExpense += transaction.amount;
+            }
+          });
+
+          const balance = totalIncome - totalExpense;
+          const today = formatDate(new Date());
+
+          let message = `📊 *Ringkasan Keuangan* - ${today}\n\n`;
+          message += `💰 Total Pemasukan: ${formatRupiah(totalIncome)}\n`;
+          message += `💸 Total Pengeluaran: ${formatRupiah(totalExpense)}\n`;
+          message += `💳 Saldo: ${formatRupiah(balance)}\n\n`;
+
+          if (transactions.length > 0) {
+            message += `📋 *Transaksi Terakhir:*\n`;
+            const lastFive = transactions.slice(-5).reverse();
+            lastFive.forEach((transaction, index) => {
+              const icon = transaction.type === "income" ? "⬆️" : "⬇️";
+              message += `${icon} ${formatRupiah(transaction.amount)} - ${
+                transaction.description
+              }\n`;
+            });
+          }
+
+          const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+            message
+          )}`;
+          window.open(whatsappUrl, "_blank");
+        });
+
+      // Export ke Excel
+      document
+        .getElementById("exportExcel")
+        .addEventListener("click", function () {
+          if (transactions.length === 0) {
+            alert("Tidak ada data untuk diekspor!");
+            return;
+          }
+
+          // Siapkan data untuk Excel
+          const data = transactions.map((transaction, index) => ({
+            No: index + 1,
+            Tanggal: formatDate(transaction.date),
+            Jenis: transaction.type === "income" ? "Pemasukan" : "Pengeluaran",
+            Jumlah: transaction.amount,
+            Keterangan: transaction.description,
+          }));
+
+          // Tambahkan summary
+          let totalIncome = transactions
+            .filter((t) => t.type === "income")
+            .reduce((sum, t) => sum + t.amount, 0);
+          let totalExpense = transactions
+            .filter((t) => t.type === "expense")
+            .reduce((sum, t) => sum + t.amount, 0);
+
+          data.push({});
+          data.push({ No: "RINGKASAN" });
+          data.push({ No: "Total Pemasukan", Jumlah: totalIncome });
+          data.push({ No: "Total Pengeluaran", Jumlah: totalExpense });
+          data.push({ No: "Saldo", Jumlah: totalIncome - totalExpense });
+
+          // Buat workbook
+          const ws = XLSX.utils.json_to_sheet(data);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Keuangan");
+
+          // Download file
+          const today = new Date().toISOString().split("T")[0];
+          XLSX.writeFile(wb, `Keuangan_${today}.xlsx`);
+        });
+
+      // Export ke Word (simplified version)
+      document
+        .getElementById("exportWord")
+        .addEventListener("click", function () {
+          if (transactions.length === 0) {
+            alert("Tidak ada data untuk diekspor!");
+            return;
+          }
+
+          // Buat konten HTML untuk Word
+          let totalIncome = transactions
+            .filter((t) => t.type === "income")
+            .reduce((sum, t) => sum + t.amount, 0);
+          let totalExpense = transactions
+            .filter((t) => t.type === "expense")
+            .reduce((sum, t) => sum + t.amount, 0);
+          const balance = totalIncome - totalExpense;
+          const today = formatDate(new Date());
+
+          let content = `
+                <html>
+                <head><title>Laporan Keuangan</title></head>
+                <body>
+                    <h1>Laporan Keuangan - ${today}</h1>
+                    
+                    <h2>Ringkasan</h2>
+                    <p><strong>Total Pemasukan:</strong> ${formatRupiah(
+                      totalIncome
+                    )}</p>
+                    <p><strong>Total Pengeluaran:</strong> ${formatRupiah(
+                      totalExpense
+                    )}</p>
+                    <p><strong>Saldo:</strong> ${formatRupiah(balance)}</p>
+                    
+                    <h2>Detail Transaksi</h2>
+                    <table border="1" style="border-collapse: collapse; width: 100%;">
+                        <tr>
+                            <th>No</th>
+                            <th>Tanggal</th>
+                            <th>Jenis</th>
+                            <th>Jumlah</th>
+                            <th>Keterangan</th>
+                        </tr>
+            `;
+
+          transactions.forEach((transaction, index) => {
+            content += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${formatDate(transaction.date)}</td>
+                        <td>${
+                          transaction.type === "income"
+                            ? "Pemasukan"
+                            : "Pengeluaran"
+                        }</td>
+                        <td>${formatRupiah(transaction.amount)}</td>
+                        <td>${transaction.description}</td>
+                    </tr>
+                `;
+          });
+
+          content += `
+                    </table>
+                </body>
+                </html>
+            `;
+
+          // Download sebagai file Word
+          const blob = new Blob([content], { type: "application/msword" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `Keuangan_${new Date().toISOString().split("T")[0]}.doc`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+
+      // ==========================================
+      // INISIALISASI & EVENT LISTENERS
+      // ==========================================
+
+      // Format input Rupiah saat user mengetik
+      document.addEventListener("DOMContentLoaded", function () {
+        const amountInput = document.getElementById("amount");
+
+        // Event listener untuk format Rupiah
+        amountInput.addEventListener("input", function (e) {
+          const cursorPosition = e.target.selectionStart;
+          const oldValue = e.target.value;
+          const newValue = formatRupiahInput(oldValue);
+
+          e.target.value = newValue;
+
+          // Pertahankan posisi cursor
+          const diff = newValue.length - oldValue.length;
+          e.target.setSelectionRange(
+            cursorPosition + diff,
+            cursorPosition + diff
+          );
+        });
+
+        // Cegah input karakter non-numerik
+        amountInput.addEventListener("keypress", function (e) {
+          // Allow backspace, delete, tab, escape, enter
+          if (
+            [8, 9, 27, 13, 46].indexOf(e.keyCode) !== -1 ||
+            // Allow Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+X
+            (e.keyCode === 65 && e.ctrlKey === true) ||
+            (e.keyCode === 67 && e.ctrlKey === true) ||
+            (e.keyCode === 86 && e.ctrlKey === true) ||
+            (e.keyCode === 88 && e.ctrlKey === true)
+          ) {
+            return;
+          }
+          // Ensure that it is a number and stop the keypress
+          if (
+            (e.shiftKey || e.keyCode < 48 || e.keyCode > 57) &&
+            (e.keyCode < 96 || e.keyCode > 105)
+          ) {
+            e.preventDefault();
+          }
+        });
+
+        console.log("Aplikasi Pencatatan Keuangan siap digunakan!");
+      });
+    </script>
+  </body>
+</html>
